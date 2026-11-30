@@ -1,10 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import {
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { flushSync } from 'react-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { assessmentMeta } from '@/lib/assessment';
 import { PIN_PATH, PIN_VIEWBOX } from '@/lib/markers';
+import { groupSubmissions, siteGroupKey } from '@/lib/submissionGroups';
 import type {
 	CitizenSubmission,
 	SourceStatus,
@@ -12,42 +21,10 @@ import type {
 	SubmissionSource,
 	SubmissionsResponse,
 } from '@/lib/types';
+import SubmissionPopup from './SubmissionPopup';
+import SiteHistoryPanel from './SiteHistoryPanel';
 
 type Status = 'loading' | 'ready' | 'error';
-
-function escapeHtml(value: string): string {
-	return value
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;')
-		.replace(/'/g, '&#039;');
-}
-
-function formatDate(iso: string | null | undefined): string {
-	if (!iso) return 'Not provided';
-	const d = new Date(iso);
-	if (Number.isNaN(d.getTime())) return iso;
-	return d.toLocaleDateString(undefined, {
-		year: 'numeric',
-		month: 'short',
-		day: 'numeric',
-	});
-}
-
-function yesNo(value: boolean | null | undefined): string {
-	if (value === true) return 'Yes';
-	if (value === false) return 'No';
-	return 'Not provided';
-}
-
-function text(value: string | null | undefined): string {
-	return value && value.trim() ? value : 'Not provided';
-}
-
-function list(value: string[] | null | undefined): string {
-	return value && value.length ? value.join(', ') : 'Not provided';
-}
 
 const pinIcons: Record<string, L.DivIcon> = {};
 
@@ -64,107 +41,6 @@ function getPinIcon(color: string): L.DivIcon {
 		pinIcons[color] = icon;
 	}
 	return icon;
-}
-
-function detailRow(label: string, value: string): string {
-	return `
-    <div class="flex items-start gap-1.5 border-b border-zinc-100 py-1.5 dark:border-zinc-800">
-      <dt class="text-zinc-500 dark:text-zinc-400">${escapeHtml(label)}:</dt>
-      <dd class="font-medium text-zinc-800 dark:text-zinc-200">${escapeHtml(value)}</dd>
-    </div>`;
-}
-
-function popupHtml(submission: CitizenSubmission): string {
-	const meta = assessmentMeta(submission.overallAssessment);
-	// Rows from `/api/citizens/submissions` carry `researchSite`; rows from
-	// `/api/citizens/user-generated-sites/all-submissions` carry
-	// `userGeneratedSite`. We merge both, so resolve whichever is present.
-	const site = text(submission.researchSite ?? submission.userGeneratedSite);
-
-	const rows = [
-		// ['Recorded by', text(submission.user)],
-		['Date', formatDate(submission.createdAt)],
-		['Channel form', text(submission.channelForm)],
-		['Bottom channel type', text(submission.bottomChannelType)],
-		['Bank channel type', text(submission.banksChannelType)],
-		['Habitats', list(submission.habitats)],
-		['Fallen biomass', list(submission.fallenBiomassTypes)],
-		['Water flow', text(submission.waterFlow)],
-		['Water color', text(submission.waterColor)],
-		['Water abstraction', yesNo(submission.waterAbstraction)],
-		['Has dams', yesNo(submission.hasDams)],
-		[
-			'Number of dams',
-			submission.numberOfDams != null
-				? String(submission.numberOfDams)
-				: 'Not provided',
-		],
-		['Pipes', yesNo(submission.pipes)],
-		['Water discharge', yesNo(submission.waterDischarge)],
-		['Construction', yesNo(submission.construction)],
-		[
-			'Water height',
-			submission.waterHeight != null
-				? `${submission.waterHeight} m`
-				: 'Not provided',
-		],
-		[
-			'Impervious areas (left)',
-			yesNo(submission.imperviousAreasLeft),
-		],
-		[
-			'Impervious areas (right)',
-			yesNo(submission.imperviousAreasRight),
-		],
-		[
-			'Vegetation covered (left)',
-			yesNo(submission.isVegetationCoveredLeft),
-		],
-		[
-			'Vegetation covered (right)',
-			yesNo(submission.isVegetationCoveredRight),
-		],
-		['Vegetation type (left)', text(submission.vegetationTypeLeft)],
-		['Vegetation type (right)', text(submission.vegetationTypeRight)],
-		[
-			'Invasive species present',
-			yesNo(submission.hasInvasivePlantSpecies),
-		],
-		['Invasive species', text(submission.invasivePlantSpecies)],
-		[
-			'Recent vegetation cuts',
-			yesNo(submission.recentVegetationCuts),
-		],
-		['Joy', submission.joy != null ? String(submission.joy) : 'Not provided'],
-		[
-			'Serenity',
-			submission.serenity != null ? String(submission.serenity) : 'Not provided',
-		],
-		[
-			'Anger',
-			submission.anger != null ? String(submission.anger) : 'Not provided',
-		],
-		['Fear', submission.fear != null ? String(submission.fear) : 'Not provided'],
-	]
-		.map(([label, value]) => detailRow(label, value))
-		.join('');
-
-	return `
-    <div class="text-sm font-sans">
-      <div class="text-base font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtml(site)}</div>
-      <div class="mt-1 flex items-center gap-2">
-        <span class="inline-flex items-center justify-center rounded-full py-2 px-2 text-xs font-semibold leading-none text-white" style="background-color:${meta.color}">
-          ${escapeHtml(meta.label)}
-        </span>
-        <span class="text-xs text-zinc-500 dark:text-zinc-400">${escapeHtml(formatDate(submission.createdAt))}</span>
-      </div>
-      <details class="mt-2">
-        <summary class="cursor-pointer select-none rounded-md px-1 py-0.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800">
-          Details
-        </summary>
-        <dl class="mt-2 grid max-h-40 grid-cols-1 gap-x-6 overflow-y-auto pr-1 scrollbar-thin md:grid-cols-2 lg:grid-cols-3">${rows}</dl>
-      </details>
-    </div>`;
 }
 
 interface MapProps {
@@ -184,6 +60,30 @@ export default function Map({
 	const [submissions, setSubmissions] = useState<CitizenSubmission[]>([]);
 	const [status, setStatus] = useState<Status>('loading');
 	const [error, setError] = useState<string | null>(null);
+	const [historyKey, setHistoryKey] = useState<string | null>(null);
+	const historyKeyRef = useRef<string | null>(null);
+	const popupRootsRef = useRef<
+		Array<{ marker: L.Layer; root: Root }>
+	>([]);
+
+	const groups = useMemo(
+		() => groupSubmissions(submissions),
+		[submissions],
+	);
+	const historyGroup = historyKey
+		? groups.get(historyKey) ?? null
+		: null;
+
+	const openHistory = useCallback((key: string) => {
+		historyKeyRef.current = key;
+		setHistoryKey(key);
+	}, []);
+
+	const closeHistory = useCallback(() => {
+		historyKeyRef.current = null;
+		setHistoryKey(null);
+		containerRef.current?.focus();
+	}, []);
 
 	// Latest visibility, readable from the fit-bounds effect without making
 	// visibility changes refit the viewport.
@@ -251,6 +151,15 @@ export default function Map({
 						Number.isFinite(s.longitude),
 				);
 
+				const currentHistoryKey = historyKeyRef.current;
+				if (
+					currentHistoryKey &&
+					!groupSubmissions(points).has(currentHistoryKey)
+				) {
+					historyKeyRef.current = null;
+					setHistoryKey(null);
+				}
+
 				setSubmissions(points);
 				onStatus(payload.sources);
 				setStatus('ready');
@@ -271,6 +180,12 @@ export default function Map({
 	useEffect(() => {
 		const markers = markersRef.current;
 		if (!markers) return;
+
+		// Unmount React popups from the previous marker set.
+		for (const entry of popupRootsRef.current) {
+			entry.root.unmount();
+		}
+		popupRootsRef.current = [];
 
 		markers.clearLayers();
 
@@ -294,12 +209,60 @@ export default function Map({
 					: L.marker(latlng, {
 							icon: getPinIcon(meta.color),
 						});
-			marker.bindPopup(popupHtml(submission), {
-				maxWidth: 860,
+
+			const group = groups.get(siteGroupKey(submission));
+			const historyCount = group?.submissions.length ?? 1;
+			const popupNode = document.createElement('div');
+			let rootEntry: { marker: L.Layer; root: Root } | null =
+				null;
+
+			marker.bindPopup(
+				() => {
+					if (!rootEntry) {
+						const root = createRoot(popupNode);
+						flushSync(() => {
+							root.render(
+								<SubmissionPopup
+									submission={submission}
+									historyCount={historyCount}
+									onOpenHistory={() => {
+										if (!group) return;
+										openHistory(group.key);
+										queueMicrotask(() => {
+											mapRef.current?.closePopup();
+										});
+									}}
+								/>,
+							);
+						});
+						rootEntry = { marker, root };
+						popupRootsRef.current.push(rootEntry);
+					}
+					return popupNode;
+				},
+				{ maxWidth: 860 },
+			);
+
+			marker.on('popupclose', () => {
+				if (!rootEntry) return;
+				const entry = rootEntry;
+				rootEntry = null;
+				const index = popupRootsRef.current.indexOf(entry);
+				if (index === -1) return;
+				popupRootsRef.current.splice(index, 1);
+				queueMicrotask(() => entry.root.unmount());
 			});
+
 			marker.addTo(markers);
 		}
-	}, [submissions, visibleSources]);
+
+		return () => {
+			for (const entry of popupRootsRef.current) {
+				entry.root.unmount();
+			}
+			popupRootsRef.current = [];
+		};
+	}, [submissions, visibleSources, groups, openHistory]);
 
 	// Fit the viewport when new data arrives, but not when visibility toggles.
 	useEffect(() => {
@@ -349,6 +312,13 @@ export default function Map({
 						</div>
 					</div>
 				)}
+
+			{historyGroup && (
+				<SiteHistoryPanel
+					group={historyGroup}
+					onClose={closeHistory}
+				/>
+			)}
 		</div>
 	);
 }
