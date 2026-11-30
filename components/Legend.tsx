@@ -248,12 +248,13 @@ export default function Legend({
 			<div className='mt-1.5 border-t border-zinc-200 pt-1.5 dark:border-zinc-700'>
 				<div className='flex flex-col gap-1 text-[11px]'>
 					<a
-						href='https://www.oneaquahealth.eu'
+						href='https://apps.oneaquahealth.eu/login'
+						// href='https://www.oneaquahealth.eu'
 						target='_blank'
 						rel='noopener noreferrer'
 						className='inline-flex w-fit items-center gap-1 font-medium text-zinc-600 underline-offset-2 hover:text-zinc-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-400 dark:text-zinc-300 dark:hover:text-zinc-100 dark:focus-visible:outline-zinc-500'
 					>
-						Go to OneAquaHealth Hub
+						OneAquaHealth Citizen Science
 						<span className='sr-only'> (opens in a new tab)</span>
 						<ExternalLinkIcon />
 					</a>
@@ -263,7 +264,7 @@ export default function Legend({
 						rel='noopener noreferrer'
 						className='inline-flex w-fit items-center gap-1 font-medium text-zinc-600 underline-offset-2 hover:text-zinc-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-400 dark:text-zinc-300 dark:hover:text-zinc-100 dark:focus-visible:outline-zinc-500'
 					>
-						Go to OneAquaHealth Solutions
+						OneAquaHealth Solutions
 						<span className='sr-only'> (opens in a new tab)</span>
 						<ExternalLinkIcon />
 					</a>
