@@ -148,7 +148,18 @@ function fetchSource(
 	});
 }
 
-type UpstreamSubmission = Omit<CitizenSubmission, 'source'>;
+type UpstreamSubmission = Omit<CitizenSubmission, 'source'> & {
+	user: string;
+};
+
+function toPublicSubmission(
+	row: UpstreamSubmission,
+	source: SubmissionSource,
+): CitizenSubmission {
+	const { user, ...rest } = row;
+	void user;
+	return { ...rest, source };
+}
 
 interface SourceFetchResult {
 	data?: CitizenSubmission[];
@@ -210,7 +221,9 @@ async function fetchFreshSources(
 			try {
 				const rows = (await res.json()) as UpstreamSubmission[];
 				results[source] = {
-					data: rows.map(row => ({ ...row, source })),
+					data: rows.map(row =>
+						toPublicSubmission(row, source),
+					),
 				};
 			} catch (err) {
 				results[source] = { error: err };

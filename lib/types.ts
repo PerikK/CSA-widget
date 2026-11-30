@@ -15,7 +15,6 @@ export interface CitizenSubmission {
 	researchSite?: string | null; // `/api/citizens/submissions`
 	userGeneratedSite?: string | null; // `/api/citizens/user-generated-sites/all-submissions`
 	createdAt: string;
-	user: string;
 	upstreamPhoto?: string | null;
 	downstreamPhoto?: string | null;
 	surroundingPhoto?: string | null;
