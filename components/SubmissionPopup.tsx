@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { assessmentMeta } from '@/lib/assessment';
 import {
 	formatDate,
@@ -32,6 +33,19 @@ function HistoryIcon() {
 	);
 }
 
+function DetailsPointer({ className = '' }: { className?: string }) {
+	return (
+		<svg
+			viewBox='0 0 24 24'
+			className={`h-2.5 w-2.5 shrink-0 ${className}`}
+			fill='currentColor'
+			aria-hidden='true'
+		>
+			<path d='M8 5v14l11-7z' />
+		</svg>
+	);
+}
+
 export default function SubmissionPopup({
 	submission,
 	historyCount,
@@ -44,6 +58,7 @@ export default function SubmissionPopup({
 		'Not provided';
 	const rows = submissionDetailRows(submission);
 	const canOpenHistory = historyCount > 1;
+	const [detailsOpen, setDetailsOpen] = useState(false);
 
 	return (
 		<div className='text-sm font-sans'>
@@ -61,8 +76,14 @@ export default function SubmissionPopup({
 					{formatDate(submission.createdAt)}
 				</span>
 			</div>
-			<details className='mt-2'>
-				<summary className='cursor-pointer select-none rounded-md px-1 py-0.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800'>
+			<details
+				className='group mt-2'
+				onToggle={event =>
+					setDetailsOpen(event.currentTarget.open)
+				}
+			>
+				<summary className='flex cursor-pointer list-none select-none items-center gap-1 rounded-md px-1 py-0.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 [&::-webkit-details-marker]:hidden'>
+					<DetailsPointer className='transition-transform group-open:rotate-90' />
 					Details
 				</summary>
 				<dl className='mt-2 grid max-h-40 grid-cols-1 gap-x-6 overflow-y-auto pr-1 scrollbar-thin md:grid-cols-2 lg:grid-cols-3'>
@@ -80,22 +101,26 @@ export default function SubmissionPopup({
 						</div>
 					))}
 				</dl>
-				<button
-					type='button'
-					onClick={onOpenHistory}
-					disabled={!canOpenHistory}
-					title={
-						canOpenHistory
-							? `View all ${historyCount} submissions`
-							: 'Only one submission for this site'
-					}
-					className='mt-2 flex w-full items-center justify-center gap-1.5 rounded-md border border-zinc-200 px-2 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:disabled:hover:bg-transparent'
-				>
-					<HistoryIcon />
-					Submissions history
-					{canOpenHistory ? ` (${historyCount})` : ''}
-				</button>
 			</details>
+			<button
+				type='button'
+				onClick={onOpenHistory}
+				disabled={!canOpenHistory}
+				title={
+					canOpenHistory
+						? `View all ${historyCount} submissions`
+						: 'Only one submission for this site'
+				}
+				className={
+					detailsOpen
+						? 'mt-2 flex w-full items-center justify-center gap-1.5 rounded-md border border-zinc-200 px-2 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:disabled:hover:bg-transparent'
+						: 'mt-1.5 inline-flex items-center gap-1 px-1 text-[11px] font-medium text-zinc-600 underline-offset-2 enabled:hover:text-zinc-900 enabled:hover:underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-300 dark:enabled:hover:text-zinc-100'
+				}
+			>
+				{detailsOpen ? <HistoryIcon /> : <DetailsPointer />}
+				Submissions history
+				{canOpenHistory ? ` (${historyCount})` : ''}
+			</button>
 		</div>
 	);
 }

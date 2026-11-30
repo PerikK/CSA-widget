@@ -378,7 +378,7 @@ export default function SiteHistoryPanel({
 			role='dialog'
 			aria-labelledby='site-history-title'
 			tabIndex={-1}
-			className='absolute inset-2 z-[1002] flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl outline-none dark:border-zinc-700 dark:bg-zinc-900 md:inset-y-3 md:left-[262px] md:right-[60px] md:ml-auto md:max-w-[1000px]'
+			className='absolute inset-2 z-1002 flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl outline-none dark:border-zinc-700 dark:bg-zinc-900 md:inset-y-3 md:left-65.5 md:right-15 md:ml-auto md:max-w-250'
 		>
 			<div className='flex shrink-0 items-start justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-700'>
 				<div>
