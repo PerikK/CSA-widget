@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-	title: 'World Map CSA',
+	title: 'CS Submissions Map',
 	description: 'Embeddable map of citizen science submissions',
 };
 
