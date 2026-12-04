@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
 						key: 'Content-Security-Policy',
 						value: 'frame-ancestors *;',
 					},
+					{
+						key: 'Cache-Control',
+						// This forces the CDN and browser to check for updates
+						value: 'public, max-age=0, must-revalidate',
+					},
 				],
 			},
 			// The widget fetches /api/submissions same-origin, but allow cross-origin
